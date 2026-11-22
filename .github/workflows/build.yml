@@ -1,0 +1,34 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        if: ${{ hashFiles('project.zip') != '' }}
+        run: unzip -q -o project.zip -d proj
+      - uses: actions/setup-java@v4
+        if: ${{ hashFiles('project.zip') != '' }}
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+        if: ${{ hashFiles('project.zip') != '' }}
+        with:
+          gradle-version: '8.2'
+      - name: Build
+        if: ${{ hashFiles('project.zip') != '' }}
+        working-directory: proj
+        run: gradle assembleDebug --no-daemon
+      - name: Publish APK
+        if: ${{ hashFiles('project.zip') != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Launcher build ${{ github.run_number }}
+          files: proj/app/build/outputs/apk/debug/app-debug.apk
